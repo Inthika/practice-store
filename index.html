@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exactpro Practice Store</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #eef5f7; color: #1d2b36; }
+  header { background: #0d4f63; color: #fff; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  header .tag { font-size: 12px; opacity: .8; }
+  .shopping_cart_link { position: relative; color: #fff; text-decoration: none; font-size: 15px; border: 1px solid rgba(255,255,255,.5); padding: 6px 14px; border-radius: 6px; }
+  .shopping_cart_badge { position: absolute; top: -9px; right: -9px; background: #f07b2b; color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+  main { max-width: 960px; margin: 28px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 8px rgba(13,79,99,.12); }
+  .view { display: none; }
+  .view.active { display: block; }
+  h2 { margin-top: 0; color: #0d4f63; }
+  label { display: block; font-size: 13px; margin: 14px 0 6px; color: #49606e; }
+  input { width: 100%; padding: 11px 12px; font-size: 15px; border: 1px solid #b9cbd3; border-radius: 6px; }
+  .btn { display: inline-block; margin-top: 18px; padding: 11px 22px; font-size: 15px; border: 0; border-radius: 6px; background: #1a9c8c; color: #fff; cursor: pointer; }
+  .btn.secondary { background: #fff; color: #0d4f63; border: 1px solid #0d4f63; }
+  .btn.remove { background: #fff; color: #c0392b; border: 1px solid #c0392b; }
+  .login-box { max-width: 380px; margin: 0 auto; }
+  .hint { margin-top: 26px; background: #0d4f63; color: #fff; border-radius: 8px; padding: 14px 18px; font-size: 13px; line-height: 1.6; }
+  .hint code { color: #ffd59e; }
+  h3[data-test="error"] { background: #fdecea; color: #b42318; font-size: 14px; font-weight: normal; padding: 10px 12px; border-radius: 6px; margin: 16px 0 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .item { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(13,79,99,.12); display: flex; flex-direction: column; }
+  .item .badge { width: 54px; height: 54px; border-radius: 50%; background: #d8eef0; color: #0d4f63; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-bottom: 12px; }
+  .item h4 { margin: 0 0 6px; font-size: 16px; }
+  .item p { margin: 0; font-size: 13px; color: #5b707c; flex: 1; }
+  .price { font-weight: bold; margin-top: 12px; }
+  .cart_item { display: flex; justify-content: space-between; border-bottom: 1px solid #e2ebef; padding: 12px 0; }
+  .total { font-weight: bold; margin-top: 14px; }
+  .complete { text-align: center; }
+  .complete .tick { width: 70px; height: 70px; border-radius: 50%; background: #1a9c8c; color: #fff; font-size: 40px; line-height: 70px; margin: 0 auto 10px; }
+  .loading { text-align: center; color: #49606e; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Exactpro Practice Store</h1><div class="tag">A safe practice app for test automation</div></div>
+  <a href="#" class="shopping_cart_link" id="cart-link" style="display:none">View cart</a>
+</header>
+<main>
+  <!-- LOGIN -->
+  <section id="login_view" class="view">
+    <div class="card login-box">
+      <h2>Log in</h2>
+      <label for="user-name">Username</label>
+      <input id="user-name" data-test="username" autocomplete="off">
+      <label for="password">Password</label>
+      <input id="password" data-test="password" type="password">
+      <div id="error-box"></div>
+      <button id="login-button" class="btn">Login</button>
+      <div class="hint">
+        Accepted usernames: <code>standard_user</code>, <code>locked_out_user</code><br>
+        Password for all users: <code>secret_exactpro</code>
+      </div>
+    </div>
+  </section>
+
+  <section id="loading_view" class="view"><div class="loading">Loading courses…</div></section>
+
+  <!-- COURSES -->
+  <section id="inventory_view" class="view">
+    <div id="inventory_container">
+      <h2>Training courses</h2>
+      <div class="grid" id="course-grid"></div>
+    </div>
+  </section>
+
+  <!-- CART -->
+  <section id="cart_view" class="view">
+    <div class="card" id="cart_contents_container">
+      <h2>Your cart</h2>
+      <div id="cart-items"></div>
+      <button id="continue-shopping" class="btn secondary">Continue shopping</button>
+      <button id="checkout" class="btn">Checkout</button>
+    </div>
+  </section>
+
+  <!-- CHECKOUT INFO -->
+  <section id="checkout_one_view" class="view">
+    <div class="card login-box">
+      <h2>Your information</h2>
+      <label for="first-name">First name</label><input id="first-name">
+      <label for="last-name">Last name</label><input id="last-name">
+      <label for="email">Email</label><input id="email">
+      <div id="checkout-error"></div>
+      <button id="continue" class="btn">Continue</button>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="checkout_two_view" class="view">
+    <div class="card" id="checkout_summary_container">
+      <h2>Order summary</h2>
+      <div id="summary-items"></div>
+      <div class="total" id="summary-total"></div>
+      <button id="finish" class="btn">Finish</button>
+    </div>
+  </section>
+
+  <!-- COMPLETE -->
+  <section id="complete_view" class="view">
+    <div class="card complete" id="checkout_complete_container">
+      <div class="tick">&#10003;</div>
+      <h2 class="complete-header">Thank you for your order!</h2>
+      <p>Your course access details will arrive by email.</p>
+      <button id="back-home" class="btn secondary">Back to courses</button>
+    </div>
+  </section>
+</main>
+<script>
+  var COURSES = [
+    {id: "ctfl",  code: "FL",  name: "ISTQB CTFL",     text: "Foundation Level: the basics of software testing.", price: 300},
+    {id: "ctai",  code: "AI",  name: "ISTQB CT-AI",    text: "Testing AI systems and using AI for testing.",      price: 400},
+    {id: "genai", code: "GEN", name: "ISTQB CT-GenAI", text: "Testing with Generative AI and LLMs.",              price: 400}
+  ];
+  var state = { user: null, cart: [] };
+
+  function $(id) { return document.getElementById(id); }
+  function show(view) {
+    var views = document.querySelectorAll(".view");
+    for (var i = 0; i < views.length; i++) views[i].classList.remove("active");
+    $(view).classList.add("active");
+    $("cart-link").style.display = state.user ? "inline-block" : "none";
+  }
+  function updateBadge() {
+    var link = $("cart-link"), old = link.querySelector(".shopping_cart_badge");
+    if (old) link.removeChild(old);
+    if (state.cart.length) {
+      var b = document.createElement("span");
+      b.className = "shopping_cart_badge"; b.textContent = state.cart.length;
+      link.appendChild(b);
+    }
+  }
+  function showError(box, msg) {
+    $(box).innerHTML = '<h3 data-test="error"></h3>';
+    $(box).firstChild.textContent = msg;
+  }
+  function renderCourses() {
+    var g = $("course-grid"); g.innerHTML = "";
+    COURSES.forEach(function (c) {
+      var inCart = state.cart.indexOf(c.id) >= 0;
+      var d = document.createElement("div"); d.className = "item";
+      d.innerHTML = '<div class="badge">' + c.code + '</div><h4 class="inventory_item_name">' + c.name + '</h4><p>' + c.text +
+        '</p><div class="price">$' + c.price + '</div>' +
+        (inCart ? '<button class="btn remove" id="remove-' + c.id + '">Remove</button>'
+                : '<button class="btn" id="add-to-cart-' + c.id + '">Add to cart</button>');
+      g.appendChild(d);
+    });
+  }
+  function itemsHtml() {
+    return state.cart.map(function (id) {
+      var c = COURSES.filter(function (x) { return x.id === id; })[0];
+      return '<div class="cart_item"><span>' + c.name + '</span><span>$' + c.price + '</span></div>';
+    }).join("") || "<p>Your cart is empty.</p>";
+  }
+  var current = "login";
+  function go(h) {                      // move to another page of the app
+    current = h;
+    try { history.replaceState(null, "", "#" + h); } catch (e) {}
+    route();
+  }
+  function route() {
+    var h = current;
+    if (!state.user && h !== "login") h = "login";
+    if (h === "login") show("login_view");
+    else if (h === "inventory") { renderCourses(); show("inventory_view"); }
+    else if (h === "cart") { $("cart-items").innerHTML = itemsHtml(); show("cart_view"); }
+    else if (h === "checkout-step-one") { $("checkout-error").innerHTML = ""; show("checkout_one_view"); }
+    else if (h === "checkout-step-two") {
+      $("summary-items").innerHTML = itemsHtml();
+      var t = state.cart.reduce(function (s, id) { return s + COURSES.filter(function (x) { return x.id === id; })[0].price; }, 0);
+      $("summary-total").textContent = "Total: $" + t;
+      show("checkout_two_view");
+    }
+    else if (h === "checkout-complete") show("complete_view");
+  }
+  $("cart-link").addEventListener("click", function (e) { e.preventDefault(); go("cart"); });
+
+  var userEl = $("user-name"), passEl = $("password");
+  $("login-button").addEventListener("click", function () {
+    var u = userEl.value.trim(), p = passEl.value;
+    $("error-box").innerHTML = "";
+    if (!u) return showError("error-box", "Username is required");
+    if (!p) return showError("error-box", "Password is required");
+    if (["standard_user", "locked_out_user"].indexOf(u) < 0 || p !== "secret_exactpro")
+      return showError("error-box", "Username and password do not match any user in this service");
+    if (u === "locked_out_user") return showError("error-box", "Sorry, this user has been locked out.");
+    state.user = u;
+    show("loading_view");                       // short delay: a reason to use explicit waits
+    setTimeout(function () { go("inventory"); }, 800);
+  });
+  $("course-grid").addEventListener("click", function (e) {
+    var id = e.target.id;
+    if (id.indexOf("add-to-cart-") === 0) state.cart.push(id.replace("add-to-cart-", ""));
+    else if (id.indexOf("remove-") === 0) state.cart.splice(state.cart.indexOf(id.replace("remove-", "")), 1);
+    else return;
+    renderCourses(); updateBadge();
+  });
+  $("continue-shopping").addEventListener("click", function () { go("inventory"); });
+  $("checkout").addEventListener("click", function () { go("checkout-step-one"); });
+  $("continue").addEventListener("click", function () {
+    if (!$("first-name").value) return showError("checkout-error", "First name is required");
+    if (!$("last-name").value) return showError("checkout-error", "Last name is required");
+    if ($("email").value.indexOf("@") < 1) return showError("checkout-error", "Please enter a valid email");
+    go("checkout-step-two");
+  });
+  $("finish").addEventListener("click", function () { state.cart = []; updateBadge(); go("checkout-complete"); });
+  $("back-home").addEventListener("click", function () { go("inventory"); });
+  // Version 2 (?v=2): the developer renamed some IDs. Visible text stays the same.
+  // Selenium tests that use the old IDs break; tools that read visible text keep working.
+  if (/[?&]v=2/.test(location.search)) {
+    userEl.id = "login-username";  document.querySelector('label[for="user-name"]').htmlFor = "login-username";
+    passEl.id = "login-password";  document.querySelector('label[for="password"]').htmlFor = "login-password";
+    $("login-button").id = "btn-sign-in";
+    document.querySelector("header h1").textContent = "Exactpro Practice Store (v2)";
+  }
+  route();
+</script>
+</body>
+</html>
